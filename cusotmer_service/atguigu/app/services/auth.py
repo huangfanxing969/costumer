@@ -6,6 +6,7 @@
 
 """
 import jwt
+from IPython.core import payload
 from fastapi import HTTPException,status
 
 from atguigu.app.schemas import CurrentUser
@@ -39,8 +40,8 @@ def authorized_user(
     current_user:CurrentUser = decode_access_token(access_token)
 
     #2.4获取用户的角色
-    if current_user not in inner_role:
-        raise HTTPException(status_code=status.HTTP_403_UNAUTHORIZED,detail="无权限")
+    if current_user.role not in inner_role:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN,detail="无权限")
     return current_user
 
 def decode_access_token(access_token:str)->CurrentUser:
@@ -49,3 +50,18 @@ def decode_access_token(access_token:str)->CurrentUser:
     payload = jwt.decode(jwt=access_token,key=settings.jwt_secret,algorithms=[settings.jwt_algorithm])
 
     return  CurrentUser.model_validate(payload)
+
+
+def encode_access_token(uert_id:str)->str:
+    """
+      职责：生成用户的jwt身份信息
+      """
+
+    settings=get_settings()
+
+    # 1. 载荷部分
+    current_user = CurrentUser(user_id=uert_id)
+
+    access_token = jwt.encode(current_user.model_dump(),key=settings.jwt_secret,algorithm=settings.jwt_algorithm)
+
+    return access_token

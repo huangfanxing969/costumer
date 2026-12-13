@@ -3,6 +3,7 @@
 @Time    :2026/12/10
 @Desc    :
 """
+from typing import Any
 
 from fastapi import APIRouter
 from starlette import status
@@ -10,7 +11,7 @@ from starlette import status
 from atguigu.app.depencies import get_chat_service, ChatServiceDep, AsyncSessionDep, UserRoleDep
 from atguigu.app.schemas import ChatMessageRequest
 
-router = APIRouter(prefix="/api/vi",tags=['对话聊天路由，加载历史对话'])
+router = APIRouter(prefix="/api/v1",tags=['对话聊天路由，加载历史对话'])
 """
 机制，依赖注入 Depends ，位置在路由层的参数里面
 Annotated[类型，元数据[值]]
@@ -31,5 +32,11 @@ async def chat_endpoint(
     #2调用service的组件进行逻辑处理
     processed_result = await chat_service.process_chat(user_role_info.user_id,payload)
     #3，返回给客户端需要的数据
+
+@router.get("/chat/history")
+async def get_chat_history_endpoint(chat_service:ChatServiceDep,
+                               user_role_info:UserRoleDep)->dict[str,Any]:
+
+    return await chat_service.get_chat_history(user_role_info.user_id)
 
 

@@ -5,12 +5,12 @@
 """
 
 import uuid
-from datetime import datetime, timezone
+from datetime import datetime,  UTC
 
 
 def get_utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(tz=UTC)
 
 
-def get_uid() -> str:
-    return str(uuid.uuid4())
+def get_uid(prefix: str) -> str:
+    return f"{prefix}_{uuid.uuid4().hex}"

@@ -27,8 +27,9 @@ async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
         yield session
 #  4. 初始化表创建
 async def init_db():
-    async with engine.begin() as conn: #连接对象
-        await conn.run_sync(Base.metadata.create_all)
+    async with engine.begin() as con: #连接对象
+        await con.run_sync(Base.metadata.drop_all)
+        await con.run_sync(Base.metadata.create_all)
         logger.info("customer-service服务表结构初始化")
 
 if __name__ == '__main__':
