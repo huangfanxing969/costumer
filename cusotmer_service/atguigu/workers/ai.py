@@ -52,7 +52,7 @@ class AIWorker:
             ai_result,error = await self._call_ai_service(payload,user_id)
 
             # 4. 结算轮次入库
-            await chat_service.finish_turn()
+            await chat_service.finish_turn(claimed_turn,ai_result,error)
 
             # 5. 返回
             return True

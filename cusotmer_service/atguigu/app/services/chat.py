@@ -169,7 +169,7 @@ class ChatService:
 
         stmt =(
             select(ConversationTurn).where(
-                ConversationTurn.conversation_id == TurnStatus.COLLECTING,
+                ConversationTurn.status == TurnStatus.COLLECTING,
                 ConversationTurn.collect_until <= get_utcnow(),#过期的
             ).order_by(ConversationTurn.created_at)
         )
@@ -189,7 +189,7 @@ class ChatService:
         # 3. 修改轮次的信息（轮次状态修改为Running
         claimed_turn.status = TurnStatus.RUNNING
         claimed_turn.attempts +=1
-        claimed_turn.snapshot_message_id = self._get_latest_user_message_id(str(conversation.id))
+        claimed_turn.snapshot_message_id = await self._get_latest_user_message_id(str(conversation.id))
         # 作用1：为当前轮次固定消息充当边界条件 作用2：充当插话校验的条件
 
         # 3. 固定轮次的消息和历史消息（载荷数据）
@@ -216,7 +216,9 @@ class ChatService:
 
         return await self._session.scalar(stmt)
 
-    async def _build_request_payload(self,claimed_turn,conversation):
+    async def _build_request_payload(self,
+                                     claimed_turn:ConversationTurn,
+                                     conversation_id:str):
 
         """
                 职责： 构建三部分数据
@@ -230,7 +232,7 @@ class ChatService:
         # 1. 构建当前轮次的消息
         # 1.1 定义当前轮消息上限的SQL语句
         stmt = select(func.max(Message.id)).where(
-            Message.conversation_id == claimed_turn.conversation.id,
+            Message.conversation_id == conversation_id,
             Message.role != MessageRole.USER,
             Message.id < claimed_turn.snapshot_message_id,
         )
@@ -240,7 +242,7 @@ class ChatService:
 
         # 1.3 定义当前轮次消息的SQL语句
         current_turn_message_stmt = select(Message).where(
-            Message.conversation_id == claimed_turn.conversation.id,
+            Message.conversation_id == conversation_id,
             Message.id > no_user_latest_message_id,
             Message.id >= claimed_turn.snapshot_message_id,
         ).order_by(Message.id)
@@ -251,7 +253,7 @@ class ChatService:
         # 2. 构建辅助当前任务推理的历史对话消息
         # 2.1 查询历史消息的SQL语句
         history_message_stmt = select(Message).where(
-            Message.conversation_id == claimed_turn.conversation.id,
+            Message.conversation_id == conversation_id,
             Message.id < current_turn_messages[0].id,
 
         ).order_by(Message.id.desc()).limit(30)
@@ -260,7 +262,7 @@ class ChatService:
         history_messages = (await self._session.scalars(history_message_stmt)).all()
 
         return {
-            "conversation_id": claimed_turn.conversation.id,
+            "conversation_id": conversation_id,
             "current_messages": [{
                 "type": current_message.message_type,
                 "content": current_message.content,
@@ -301,10 +303,10 @@ class ChatService:
                 self.admin_service.create_handoff(conversation,summary="AI 服务多次调用异常，系统自动降级转接人工客服")
 
                 # b) 修改会话的模式
-                conversation.status = ConversationMode.QUEUED
+                conversation.mode = ConversationMode.QUEUED
 
                 # c) 保存消息&&实时事件
-                self._save_ai_reply(conversation,ai_result)
+                await self._save_ai_reply(conversation,{"text": "当前智能助手正忙，已自动为您转接人工客服处理，请稍候"})
 
             else:
                 #继续重试
