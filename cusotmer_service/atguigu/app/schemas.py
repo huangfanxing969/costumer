@@ -21,3 +21,6 @@ class ChatMessageRequest(BaseModel):
     message_id:str #业务去重要用的消息id，前端携带的，
     type:str       #消息类型， text or object
     content:dict[str,Any]    #消息内容，字典
+
+class ReplyMessageRequest(BaseModel):
+    text:str

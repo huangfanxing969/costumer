@@ -37,7 +37,7 @@ class AIWorker:
              1.2 领导了，处理，返回True
              :return:
              """
-        async with session_factory as session:
+        async with session_factory() as session:
             # 1. 实例化ChatService组件
             chat_service = ChatService(session)
             # 2. 领取轮次

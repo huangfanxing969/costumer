@@ -194,7 +194,7 @@ class ChatService:
 
         # 3. 固定轮次的消息和历史消息（载荷数据）
 
-        payload = self._build_request_payload(claimed_turn,str(conversation))
+        payload = await self._build_request_payload(claimed_turn,str(conversation))
 
         # 4. 提交(刷盘、释放锁)
         await self._session.commit()
@@ -244,7 +244,7 @@ class ChatService:
         current_turn_message_stmt = select(Message).where(
             Message.conversation_id == conversation_id,
             Message.id > no_user_latest_message_id,
-            Message.id >= claimed_turn.snapshot_message_id,
+            Message.id <= claimed_turn.snapshot_message_id,
         ).order_by(Message.id)
 
         # 1.4 执行当前轮次消息的SQL语句
@@ -259,7 +259,7 @@ class ChatService:
         ).order_by(Message.id.desc()).limit(30)
 
 
-        history_messages = (await self._session.scalars(history_message_stmt)).all()
+        history_messages = reversed(await self._session.scalars(history_message_stmt).all())
 
         return {
             "conversation_id": conversation_id,
@@ -328,12 +328,12 @@ class ChatService:
         if reply_type == "REQUEST_HANDOFF":
             #初始化工单表记录
             self.admin_service.create_handoff(conversation,summary=ai_result["summary"])
-            conversation.status = ConversationMode.QUEUED
+            conversation.mode = ConversationMode.QUEUED
             #保存ai result 到 message表
             #保存事实事件到realtime_event表
-        self._save_ai_reply(conversation,ai_result)
+        await self._save_ai_reply(conversation,ai_result)
 
-        await self._session_commit()
+        await self._session.commit()
 
 
 
