@@ -76,7 +76,7 @@ class AdminService:
         #保存回复
         self._save_human_reply(conversation,reply_content=f"人工客服{staff_id}已接入")
 
-        await self._session.close()
+        await self._session.commit()
     async def reply_messages(self,handoff_id:str, payload:ReplyMessageRequest):
         """
               职责：客服回复用户
@@ -84,7 +84,7 @@ class AdminService:
         # 1. 查询会话
         _,conversation = await self._get_handoff_and_conversation(handoff_id)
         # 2. 保存
-        self._save_human_reply(conversation,payload)
+        self._save_human_reply(conversation,reply_content=payload.text)
         # 3. 提交
         await self._session.commit()
     async def resolve_handoff(self,handoff_id:str,staff_id:str):
@@ -106,7 +106,7 @@ class AdminService:
         # 保存回复
         self._save_human_reply(conversation, reply_content=f"人工客服已结束服务，后续将由 AI 客服继续为您服务")
 
-        await self._session.close()
+        await self._session.commit()
     async def get_metrics(self)->dict[str,Any]:
         """
                 职责：查询四类指标的总数

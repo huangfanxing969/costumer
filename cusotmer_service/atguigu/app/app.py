@@ -6,7 +6,7 @@
 from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
-from atguigu.app.routers import hello, chat
+from atguigu.app.routers import hello, chat, admin, realtime
 from atguigu.common.settings import get_settings
 
 app = FastAPI()
@@ -20,3 +20,5 @@ app.add_middleware(
 
 app.include_router(hello.router)
 app.include_router(chat.router)
+app.include_router(admin.router)
+app.include_router(realtime.router)

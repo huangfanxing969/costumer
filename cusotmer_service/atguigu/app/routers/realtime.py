@@ -69,8 +69,8 @@ async def realtime_endpoint(
                 await ws.receive_text()
 
         # 并发启动两个协程任务，并且返回两个协程任务对象列表
-        tasks = [asyncio.create_task(forward_event()),
-                 asyncio.create_task(disconnected())]
+        tasks = [asyncio.create_task(forward_event),
+                 asyncio.create_task(disconnected)]
         # 监视两个协程任务（只要发现任意一个协程任务做完或者出现了异常）
         done,pending = await asyncio.wait(*tasks,return_when=asyncio.FIRST_COMPLETED)
 

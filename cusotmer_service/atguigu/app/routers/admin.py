@@ -33,7 +33,7 @@ async def accept_handoff_endpoint(
         admin_service:AdminServiceDep,
 ):
     return await admin_service.accept_handoff(handoff_id, staff_role.user_id)
-@router.post("handoffs/{handoff_id}/messages",description="人工回复")
+@router.post("/handoffs/{handoff_id}/messages",description="人工回复")
 async def reply_messages_endpoint(
         handoff_id:str,
         _:StaffRoleDep,
@@ -56,4 +56,4 @@ async def get_metrics_endpoint(
         _:AdminRoleDep,
         admin_service:AdminServiceDep,
 )->dict[str,Any]:
-    return await admin_service.get_metrices()
+    return await admin_service.get_metrics()
