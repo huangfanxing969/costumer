@@ -4,6 +4,9 @@
 @Desc    :
 """
 import logging
+
+
+import sys
 from typing import AsyncGenerator
 
 from sqlalchemy.ext.asyncio import create_async_engine, async_sessionmaker, AsyncSession
@@ -24,7 +27,14 @@ session_factory = async_sessionmaker(engine, expire_on_commit=False)
 #3 获取session
 async def get_async_session() -> AsyncGenerator[AsyncSession, None]:
     async with session_factory() as session:
-        yield session
+        try:
+            yield session
+        except Exception as exc:
+            await session.rollback()
+            logger.error(f"业务放出现了异常原因:{exc}")
+            raise
+
+
 #  4. 初始化表创建
 async def init_db():
     async with engine.begin() as con: #连接对象

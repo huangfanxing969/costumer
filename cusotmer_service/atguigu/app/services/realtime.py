@@ -50,7 +50,7 @@ class RealtimeService:
         查询未发布的事件（每次一条）
         :return:
         """
-        stmt = select(RealtimeEvent).where(RealtimeEvent.published_at.is_(None)).order_by(RealtimeEvent.published_at)
+        stmt = select(RealtimeEvent).where(RealtimeEvent.published_at.is_(None)).order_by(RealtimeEvent.created_at)
 
         return await self._session.scalar(stmt)
 

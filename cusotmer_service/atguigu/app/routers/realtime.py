@@ -4,14 +4,17 @@
 @Desc    :
 """
 import asyncio
+import logging
+
+logging.basicConfig(level=logging.INFO)
 from typing import Any
-
-
-from fastapi import APIRouter,WebSocket
+from fastapi import APIRouter,WebSocket,status
 
 from atguigu.app.services.auth import decode_access_token
 from atguigu.infrastructure.redis_client import redis_client
 
+
+logger = logging.getLogger(__name__)
 router=APIRouter(tags=["实时事件路由，充当Redis的订阅者"])
 """
 1. 负责专门接收ws协议的请求
@@ -29,12 +32,19 @@ async def realtime_endpoint(
     await ws.accept()
 
     # 2. 从通道中获取用户信息(user/staff)：{"type":"","token":"jwt的值"}
-    user_info:dict[str,Any]=await ws.receive_json()
-    # 3. 获取令牌
+    try:
+        user_info:dict[str,Any]=await ws.receive_json()
+        # 3. 获取令牌
 
-    access_token = user_info["token"]
+        access_token = user_info["token"]
 
-    current_user = decode_access_token(access_token)
+        current_user = decode_access_token(access_token)
+    except Exception as exc:
+        logger.exception(f"获取用户信息失败，原因%s",str(exc))
+
+        await ws.close(code=status.WS_1008_POLICY_VIOLATION, reason="获取用户信息失败")
+
+        return
     # print(current_user.user_id)
     # print(current_user.role)
 

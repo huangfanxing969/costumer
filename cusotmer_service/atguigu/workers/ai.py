@@ -24,8 +24,16 @@ class AIWorker:
         logger.info("Starting AIWorker")
 
         #轮询
+        error_count=0
         while True:
-            claimed_turn =await self._claim_process_turn()
+            try:
+                claimed_turn =await self._claim_process_turn()
+                error_count =0
+            except Exception as exc:
+                error_count +=1
+                await asyncio.sleep(min(2**error_count,40))
+                continue
+
             if not claimed_turn:
                 await asyncio.sleep(get_settings().ai_worker_poll_interval_ms/1000)
 

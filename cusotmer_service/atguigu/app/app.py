@@ -24,7 +24,7 @@ async def lifespan(_:FastAPI):
 
     # print("资源释放动作")  # web应用关闭之前执行
 
-app = FastAPI()
+app = FastAPI(lifespan=lifespan)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=get_settings().cors_origins,
