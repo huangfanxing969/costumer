@@ -260,7 +260,7 @@ class ChatService:
         ).order_by(Message.id.desc()).limit(30)
 
 
-        history_messages = reversed(await self._session.scalars(history_message_stmt).all())
+        history_messages = reversed(await self._session.scalars(history_message_stmt)).all()
 
         return {
             "conversation_id": conversation_id,
