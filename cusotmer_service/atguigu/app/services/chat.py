@@ -117,7 +117,8 @@ class ChatService:
         # 如果无效，关闭然后再创建有效会话，最后返回）
         #1 查询当前用户有效会话 ，定义sql语句.
         stmt = select(Conversation).where(Conversation.user_id == user_id,
-                                             Conversation.mode != ConversationMode.CLOSED)
+                                             Conversation.mode != ConversationMode.CLOSED
+                                          ).with_for_update()
 
         #,执行
         conversation = await self._session.scalar(stmt)
@@ -182,7 +183,7 @@ class ChatService:
 
 
         # 2. 查询会话
-        stmt = (select(Conversation).where(claimed_turn.conversation_id == Conversation.id))
+        stmt = (select(Conversation).where(claimed_turn.conversation_id == Conversation.id)).with_for_update()
 
         conversation = await self._session.scalar(stmt)
 
@@ -194,7 +195,7 @@ class ChatService:
 
         # 3. 固定轮次的消息和历史消息（载荷数据）
 
-        payload = await self._build_request_payload(claimed_turn,str(conversation))
+        payload = await self._build_request_payload(claimed_turn,str(conversation.id))
 
         # 4. 提交(刷盘、释放锁)
         await self._session.commit()
@@ -286,7 +287,7 @@ class ChatService:
 
         #查询会话
         conversation = await self._session.scalar(select(Conversation).where(
-            Conversation.id ==claimed_turn.conversation_id ))
+            Conversation.id ==claimed_turn.conversation_id ).with_for_update())
 
         if claimed_turn.snapshot_message_id != await self._get_latest_user_message_id(str(conversation.id)):
             claimed_turn.status = TurnStatus.SUPERSEDED
@@ -298,6 +299,7 @@ class ChatService:
 
         if error is not None:
             if claimed_turn.attempts >= get_settings().ai_worker_max_attempts:
+                claimed_turn.status = TurnStatus.FAILED
                 #转人工兜底
                 #初始化工单表记录
                 self.admin_service.create_handoff(conversation,summary="AI 服务多次调用异常，系统自动降级转接人工客服")
@@ -323,6 +325,7 @@ class ChatService:
         #正常落库
         #判断回复类型
         reply_type = ai_result["reply_type"]
+        claimed_turn.status = TurnStatus.COMPLETED
 
         #回复类型转人工
         if reply_type == "REQUEST_HANDOFF":

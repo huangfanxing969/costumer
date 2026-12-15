@@ -122,9 +122,9 @@ class AdminService:
 
     async def _get_handoff_and_conversation(self, handoff_id):
         #查找工单对象和所属会话对象
-        handoff = await self._session.scalar(select(Handoff).where(Handoff.id == handoff_id))
+        handoff = await self._session.scalar(select(Handoff).where(Handoff.id == handoff_id).with_for_update())
 
-        conversation =await self._session.scalar(select(Conversation).where(handoff.conversation_id == Conversation.id))
+        conversation =await self._session.scalar(select(Conversation).where(handoff.conversation_id == Conversation.id).with_for_update())
 
         return handoff,conversation
 

@@ -18,7 +18,7 @@ router=APIRouter(tags=["实时事件路由，充当Redis的订阅者"])
 2. 该请求，只有前端的用户端、和管理员端的客服会调用(管理员角色是不会调用)
 3. 请求发送时机很早，在各自角色的页面一加载的时候，触发
 """
-@router.websocket("/realtime")
+@router.websocket("/api/v1/realtime")
 async def realtime_endpoint(
         ws:WebSocket,
 ):
@@ -69,10 +69,10 @@ async def realtime_endpoint(
                 await ws.receive_text()
 
         # 并发启动两个协程任务，并且返回两个协程任务对象列表
-        tasks = [asyncio.create_task(forward_event),
-                 asyncio.create_task(disconnected)]
+        tasks = [asyncio.create_task(forward_event()),
+                 asyncio.create_task(disconnected())]
         # 监视两个协程任务（只要发现任意一个协程任务做完或者出现了异常）
-        done,pending = await asyncio.wait(*tasks,return_when=asyncio.FIRST_COMPLETED)
+        done,pending = await asyncio.wait(tasks,return_when=asyncio.FIRST_COMPLETED)
 
         for pd in pending:# 支持多个传入的携程任务
             pd.cancel()  # 取消： 只是发送了一个要取消这个协程任务的信号 CancelError
