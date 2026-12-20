@@ -11,7 +11,7 @@ BaseModel:
 from typing import Literal, Any
 from pydantic import BaseModel
 
-class AgentRunRequest(BaseModel):
+class AgentRunPayload(BaseModel):
     conversation_id: str
     current_messages:list[dict[str, Any]]
     history_messages:list[dict[str, Any]]

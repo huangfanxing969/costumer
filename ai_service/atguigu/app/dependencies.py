@@ -5,12 +5,16 @@
 """
 from typing import Annotated
 
-from fastapi import Header, Depends, HTTPException,status
+from fastapi import Header, Depends, HTTPException,status,Request
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from atguigu.agent.harness.run.execute import  AgentExecutor
 from atguigu.app.schemas import CurrentUser
 from atguigu.app.service.auth import get_authorized_user
 from atguigu.common.settings import get_settings
+from atguigu.infrastructure.db import get_async_session
 
+SessionDep =Annotated[AsyncSession,Depends(get_async_session)]
 
 def required_user_role(
         authorization:Annotated[str | None,Header()] =None)->CurrentUser:
@@ -26,3 +30,8 @@ def required_internal_service(token:Annotated[str | None,
     if token != get_settings().internal_service_token:
         raise   HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="无效的内部访问令牌")
 
+def get_executor(session:SessionDep,request:Request)->AgentExecutor:
+
+    return AgentExecutor(session,agent=request.app.state.agent)
+
+AgentExecutorDep = Annotated[AgentExecutor,Depends(get_executor)]

@@ -3,22 +3,24 @@
 @Time    :2026/12/18
 @Desc    :接入agent运行推理
 """
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends
 
-from atguigu.app.schemas import AgentRunRequest
-from atguigu.app.service.dependencies import UserInfoRoleDep, required_internal_service
+
+from atguigu.app.dependencies import UserInfoRoleDep, required_internal_service, AgentExecutorDep
+from atguigu.app.schemas import AgentRunPayload
 
 router = APIRouter(tags=["ai service 运行 路由"])
 
 
 @router.post("/internal/v1/agent/runs")
 async def start_run_endpoint(
-        payload:AgentRunRequest,
+        payload:AgentRunPayload,
         _:Annotated[None,Depends(required_internal_service)],
         user_info_role:UserInfoRoleDep,
-     ):
+        agent_executor:AgentExecutorDep
+     )->dict[str,Any]:
 
     """
     FastAPI 自动完成反序列
@@ -28,4 +30,4 @@ async def start_run_endpoint(
     :param payload:
     :return:
     """
-    pass
+    return await agent_executor.run_execute(payload,user_info_role.access_token)
