@@ -1,0 +1,73 @@
+"""
+@Author  :86729
+@Time    :2026/12/21
+@Desc    :工具执行器 入库
+"""
+import json
+import logging
+import time
+from typing import Callable, Awaitable, Any
+
+from langgraph.prebuilt import ToolRuntime
+
+from atguigu.agent.harness.run.context import RequestContext
+
+logging.basicConfig(level=logging.INFO)
+
+from pydantic import BaseModel
+
+logger = logging.getLogger(__name__)
+
+class ToolExecutedResult(BaseModel):
+    success: bool
+    code: str
+    message: str
+    data: Any | None = None  # 实际上 dict[str,Any] | list[dict[str,Any]]
+
+
+class ToolExecutor:
+
+    async def execute_tool(self,
+                           runtime:ToolRuntime[RequestContext],
+                           tool_name:str,
+                           tool_params:dict[str, Any],
+                           operator:Callable[[],Awaitable[dict[str,Any]]],
+
+                           )->str:
+        """
+             职责：
+             1. 发送请求给电商服务接口
+             2. 将电商服务返回的结果，存储到agent_tool_calls表中
+             3. 返回工具的结果给Agent
+             :return:
+             """
+        #1发请求
+        start_time=time.perf_counter()
+        try:
+            raw_response = await operator()# 可能接口超时
+            tool_result = ToolExecutedResult.model_validate( raw_response)
+        except Exception as exc:
+            logger.exception(f"工具%s=,调用电商服务接口查询失败,原因%s", tool_name, exc)
+
+            # 异常转译(1.Agent运行期间调用某一个业务工具失败，由于转译了，所以Agent没有中断，可以继续执行。2. 不会因为Agent调用某一个工具失败，触发上游重试)
+            tool_result = ToolExecutedResult(
+                success=False,
+                code='TOOL_CALL_FAILED',
+                message=f"工具调用失败，暂时无法获取到可靠的事实依据,异常原因:{str(exc)}"
+            )
+
+        #2入库
+        await self._save_tool_result(
+            trace_id = runtime.context.trace_id,
+            tool_call_id = runtime.tool_call_id,
+            tool_name = tool_name,
+            arguments=tool_params,
+            result=tool_result,
+            start_time=int(start_time),
+        )
+
+        #3
+        return json.dumps(tool_result.model_dump(),ensure_ascii=False)
+
+
+tool_executor = ToolExecutor()

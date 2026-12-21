@@ -5,7 +5,7 @@
 """
 import json
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, NotRequired
 
 from langchain_core.messages import BaseMessage, HumanMessage, AIMessage
 
@@ -16,8 +16,10 @@ from atguigu.common.settings import get_settings
 @dataclass(slots=True, frozen=True)
 class RequestContext:
     access_token: str
+    trace_id: str
 
-
+class AgentRunState:
+    skill_code:NotRequired[str]
 
 def _format_message(message:dict[str, Any]) -> str:
     """

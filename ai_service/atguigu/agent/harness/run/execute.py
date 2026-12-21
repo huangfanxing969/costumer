@@ -93,7 +93,10 @@ class AgentExecutor:
         # 3. 推理结果返回
         return ai_result
 
-    async def _execute_agent(self, payload, access_token, agent_trace)->dict[str,Any]:
+    async def _execute_agent(self,
+                             payload: AgentRunPayload,
+                             access_token,
+                             agent_trace: AgentTrace)->dict[str,Any]:
         """
                职责：真正负责执行Agent，完成推理
                :param payload:
@@ -108,7 +111,7 @@ class AgentExecutor:
             standard_messages:list[BaseMessage] = build_message_context(payload)
 
             #1.2请求上下文
-            context = RequestContext(access_token=access_token)
+            context = RequestContext(access_token=access_token,trace_id=agent_trace.id)
 
             # 2. 核心推理逻辑(调用LLM/调用工具循环)
             state_result:dict[str,Any] = self._agent.ainvoke(
