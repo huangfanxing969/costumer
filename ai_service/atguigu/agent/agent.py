@@ -18,9 +18,9 @@ def create_ai_agent():
         agent 入口函数
         :return:
         """
-    return create_agent(
+    return create_agent(# type: ignore
         model=get_main_llm_model_client(),
-        tools=[TOOL_CATALOG.get_agent_tools()],
+        tools=TOOL_CATALOG.get_agent_tools(),
         system_prompt=get_system_prompt(),
         name = "智能体客服",
 

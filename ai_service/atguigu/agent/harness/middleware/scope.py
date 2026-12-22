@@ -29,14 +29,12 @@ class SkillScopeMiddleware(AgentMiddleware[AgentRunState,RequestContext]):
                 """
         # 1. 从AgentState中获取skill_code
         skill_code = request.state.get('skill_code')
-        allow_tool_name=[]
+        allow_tool_name=["load_skill"]
         if not skill_code:
-            allow_tool_name.append = ["load_skill"]
-        else:
             # a) 非第一次调用LLM,也即领域码确定，把该领域下的工具放入
             skill_definition = SKILL_CATALOG.get_skill_definition(skill_code)
             allow_tool_name.extend(skill_definition.tools)
         # 2. 获取领域下的工具对象列表
         allow_tool= [tool for tool in request.tools if tool.name in allow_tool_name]
         # 3. 将领域下的工具列表给LLM看
-        return await handler(request.override(tools=allow_tool))# Agent调用LLM
+        return await handler(request.override(tools=allow_tool,model_settings={"paraller_took_calls": False}))# Agent调用LLM
