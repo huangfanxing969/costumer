@@ -30,7 +30,7 @@ class SkillScopeMiddleware(AgentMiddleware[AgentRunState,RequestContext]):
         # 1. 从AgentState中获取skill_code
         skill_code = request.state.get('skill_code')
         allow_tool_name=["load_skill"]
-        if not skill_code:
+        if  skill_code:
             # a) 非第一次调用LLM,也即领域码确定，把该领域下的工具放入
             skill_definition = SKILL_CATALOG.get_skill_definition(skill_code)
             allow_tool_name.extend(skill_definition.tools)

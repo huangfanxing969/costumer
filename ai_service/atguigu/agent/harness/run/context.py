@@ -69,10 +69,10 @@ def _build_history_messages(history_messages:list[dict[str, Any]]) -> list[dict[
         messages.append(history_message)
         total_usage += message_content_len
 
-        messages.reverse()
+    messages.reverse()
 
-        #3 根据消息角色裁剪(生成器对象)
-        user_message_index = next((index for index,message in enumerate(messages) if message['role'] == "USER"),None)
+    #3 根据消息角色裁剪(生成器对象)
+    user_message_index = next((index for index,message in enumerate(messages) if message['role'] == "USER"),None)
 
         #4 返回
     return messages[user_message_index:] if user_message_index is not None else messages
@@ -107,7 +107,7 @@ def build_message_context(payload:AgentRunPayload,skill_code:SkillCode |None)->l
        """
     final_messages: list[BaseMessage] = []
     # 1.  获取领域码对应的指导
-    if skill_code is None:
+    if skill_code is not None:
         skill_definition = SKILL_CATALOG.get_skill_definition(skill_code)
         skill_guidance ="\n".join( [f"{index}.{guidance}"for index ,guidance in enumerate(skill_definition.guidance,start=1)]
                                    )

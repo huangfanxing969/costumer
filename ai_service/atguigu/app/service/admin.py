@@ -125,7 +125,7 @@ async def search_kb():
     """
         :return:
         """
-    async with session_factory as session:
+    async with session_factory() as session:
         chunks = list((await session.scalars(select(KnowledgeChunk).order_by(KnowledgeChunk.created_at))).all())
         return {
             "success": True,
