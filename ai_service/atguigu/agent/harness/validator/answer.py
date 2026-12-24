@@ -53,7 +53,7 @@ def validate_answer(text, success_bs_tool_calls):
       """
     unsupported_facts:list = []
     # 1. 筛选工具记录的证据
-    evidence_number,evidence_str = _collect_evidences(success_bs_tool_calls)
+    evidence_str, evidence_number = _collect_evidences(success_bs_tool_calls)
 
     # 2. 从LLM回复文本中提取三类指标(编号/数值/状态)
 

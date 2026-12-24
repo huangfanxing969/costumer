@@ -28,7 +28,7 @@ class Settings(BaseSettings):
         description="大模型提供商类型",
     )
     llm_model: str = Field("deepseek-chat", description="主模型（DeepSeek）名称")
-    llm_api_key: str = Field("sk-dc0943f504d54ca4a71c226790ad1664", description="主模型 API Key")
+    llm_api_key: str = Field("", description="主模型 API Key")
     llm_base_url: str = Field("https://api.deepseek.com", description="主模型接口基础地址")
     llm_timeout_seconds: float = Field(15.0, description="单次调用大模型的超时秒数")
     llm_max_retries: int = Field(0, description="主模型调用失败时的 SDK 内部重试次数（0 表示失败立即回退到备用模型）")

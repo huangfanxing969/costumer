@@ -122,7 +122,7 @@ class AgentExecutor:
 
             #1构建上下文
             #1,1 消息上下文
-            standard_messages:list[BaseMessage] = build_message_context(payload)
+            standard_messages:list[BaseMessage] = build_message_context(payload,skill_code)
 
             #1.2请求上下文
             context = RequestContext(access_token=access_token,trace_id=agent_trace.id)
@@ -151,7 +151,7 @@ class AgentExecutor:
                     skill_code = state_result.get('skill_code')
                     # b) 消息延续(上一次状态中的消息以及错误原因对应消息)，让LLM纠错重试
                     standard_messages=[
-                        *state_result['message'],
+                        *state_result['messages'],
                         HumanMessage(content=f"上一次回复未通过校验：{exc}，请修正后重新回复。")
                     ]
         finally:

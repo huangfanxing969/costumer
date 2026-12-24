@@ -132,6 +132,7 @@ class Validator:
         if reply_type == ReplyType.CLARIFY:
             # 无需校验 只需要构建澄清选项
             choices = _build_choices(agent_traces)
+            return build_result(ReplyType.CLARIFY,agent_out.text,choices=choices)
 
         # 3.4 拒绝回复类型
         return build_result(ReplyType.DECLINE, text=agent_out.text)

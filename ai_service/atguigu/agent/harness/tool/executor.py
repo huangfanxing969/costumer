@@ -11,6 +11,8 @@ from typing import Callable, Awaitable, Any
 from langgraph.prebuilt import ToolRuntime
 
 from atguigu.agent.harness.run.context import RequestContext
+from atguigu.app.models.models import AgentToolCall
+from atguigu.infrastructure.db import session_factory
 
 logging.basicConfig(level=logging.INFO)
 
@@ -69,5 +71,17 @@ class ToolExecutor:
         #3
         return json.dumps(tool_result.model_dump(),ensure_ascii=False)
 
-
+    async def _save_tool_result(self, trace_id, tool_call_id, tool_name, arguments, result, start_time):
+        async with session_factory() as session:
+            agent_tool_call = AgentToolCall(
+                trace_id=trace_id,
+                tool_call_id=tool_call_id,
+                tool_name=tool_name,
+                arguments=arguments,
+                result=result.model_dump(),
+                success=result.success,
+                latency_ms=int((time.perf_counter() - start_time) * 1000),
+            )
+            session.add(agent_tool_call)
+            await session.commit()
 tool_executor = ToolExecutor()
