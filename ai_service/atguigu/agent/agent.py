@@ -7,9 +7,10 @@ from langchain.agents import create_agent
 from langchain.agents.middleware import ModelFallbackMiddleware
 
 from atguigu.agent.harness.middleware.scope import SkillScopeMiddleware
-from atguigu.agent.harness.run.context import RequestContext
+from atguigu.agent.harness.run.context import RequestContext, AgentRunState
 from atguigu.agent.harness.tool.catalog import TOOL_CATALOG
 from atguigu.agent.llm.adapter import get_main_llm_model_client, get_fallback_llm_model_client
+from atguigu.agent.llm.output import AgentOutput
 from atguigu.agent.llm.prompt import get_system_prompt
 
 
@@ -28,5 +29,7 @@ def create_ai_agent():
             SkillScopeMiddleware,
             ModelFallbackMiddleware(get_fallback_llm_model_client())
         ],
-        context_schema=RequestContext
+        context_schema=RequestContext,
+        state_shcema=AgentRunState,
+        response_shcema=AgentOutput,
     )

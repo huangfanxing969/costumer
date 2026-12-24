@@ -117,7 +117,7 @@ async def get_order(
         runtime=runtime,
         tool_name="get_order",
         tool_params=arguments,
-        operator=lambda: ecommerce_client.get_json("/orders/{normalized_resource_id}")
+        operator=lambda: ecommerce_client.get_json(f"/orders/{normalized_resource_id}")
     )
 
 
