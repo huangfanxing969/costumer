@@ -27,11 +27,11 @@ from atguigu.common.settings import get_settings
 logger = logging.getLogger(__name__)
 
 def _update_model_name(agent_trace:AgentTrace,
-                       messages:list[dict[str,Any]])->None:
+                       messages:list[BaseMessage]):
     for message in reversed(messages):
 
         if isinstance(message,AIMessage):
-            agent_trace.model_name =message.response_metadeta.get('model_name') or agent_trace.model_name
+            agent_trace.model_name = message.response_metadata.get('model_name') or agent_trace.model_name
             break
 
 
@@ -120,7 +120,7 @@ class AgentExecutor:
             # 2. 核心推理逻辑(调用LLM/调用工具循环)
             for attempt in range(self._settings.agent_max_attempts):
                 # 2.1 真正的推理
-                state_result:dict[str,Any] = self._agent.ainvoke(
+                state_result:dict[str,Any] = await self._agent.ainvoke(
                     {"messages":standard_messages,"skill_code":skill_code},
                     context=context,
                     config={"callbacks":usage_cb}
@@ -130,7 +130,7 @@ class AgentExecutor:
 
                 try:
                     validated_redult = await self._validator.validate(
-                        agent_out=state_result['standard_messages'],
+                        agent_out=state_result['structured_response'],
                         trace_id=agent_trace.id,
                         skill_code =state_result.get('skill_code')
                     )
@@ -142,7 +142,7 @@ class AgentExecutor:
                     skill_code = state_result.get('skill_code')
                     # b) 消息延续(上一次状态中的消息以及错误原因对应消息)，让LLM纠错重试
                     standard_messages=[
-                        state_result['standard_messages'],
+                        *state_result['message'],
                         HumanMessage(content=f"上一次回复未通过校验：{exc}，请修正后重新回复。")
                     ]
         finally:

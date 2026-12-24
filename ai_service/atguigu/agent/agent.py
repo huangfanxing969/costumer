@@ -26,10 +26,10 @@ def create_ai_agent():
         name = "智能体客服",
 
         middleware=[
-            SkillScopeMiddleware,
+            SkillScopeMiddleware(),
             ModelFallbackMiddleware(get_fallback_llm_model_client())
         ],
         context_schema=RequestContext,
-        state_shcema=AgentRunState,
-        response_shcema=AgentOutput,
+        state_schema=AgentRunState,
+        response_format=AgentOutput,
     )

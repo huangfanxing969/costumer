@@ -10,7 +10,15 @@ def get_authorized_user(authorization: str | None, required_role: str) -> Curren
     if not authorization or not authorization.lower().startswith("bearer "):
         raise HTTPException(status_code=status.HTTP_401_UNAUTHORIZED, detail="Bearer Token 必须提供")
 
-    access_token = authorization.split(" ", 1)[1]
+    parts = authorization.split(" ", 1)
+
+    if len(parts) != 2 or parts[0].lower() != "bearer" or not parts[1]:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Authorization 格式错误"
+        )
+
+    access_token = parts[1]
 
     current_user = decode_token(access_token)
 
@@ -22,4 +30,4 @@ def get_authorized_user(authorization: str | None, required_role: str) -> Curren
 
 def decode_token(access_token: str) -> CurrentUser:
     payload = jwt.decode(access_token, get_settings().jwt_secret, algorithms=[get_settings().jwt_algorithm])
-    return CurrentUser.model_validate(payload)
+    return CurrentUser.model_validate({**payload, "access_token": access_token})
