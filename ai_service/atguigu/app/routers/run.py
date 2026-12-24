@@ -11,10 +11,10 @@ from fastapi import APIRouter, Depends
 from atguigu.app.dependencies import UserInfoRoleDep, required_internal_service, AgentExecutorDep
 from atguigu.app.schemas import AgentRunPayload
 
-router = APIRouter(tags=["ai service 运行 路由"])
+router = APIRouter(prefix="/internal/v1",tags=["ai service 运行 路由"])
 
 
-@router.post("/internal/v1/agent/runs")
+@router.post("/agent/runs")
 async def start_run_endpoint(
         payload:AgentRunPayload,
         _:Annotated[None,Depends(required_internal_service)],

@@ -4,9 +4,9 @@
 @Desc    :
 """
 from datetime import datetime
-from typing import Any, Text
+from typing import Any
 
-from sqlalchemy import String, Integer, DateTime, ForeignKey, Boolean
+from sqlalchemy import String, Integer, DateTime, ForeignKey, Boolean,Text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 

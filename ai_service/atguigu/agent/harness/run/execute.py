@@ -132,7 +132,7 @@ class AgentExecutor:
                 state_result:dict[str,Any] = await self._agent.ainvoke(
                     {"messages":standard_messages,"skill_code":skill_code},
                     context=context,
-                    config={"callbacks":usage_cb}
+                    config={"callbacks":[usage_cb]}
                 )
                 # 3. 更新Agent使用模型的真实名字
                 _update_model_name(agent_trace,state_result['messages'])

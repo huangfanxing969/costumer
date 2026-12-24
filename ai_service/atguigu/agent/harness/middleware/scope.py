@@ -37,4 +37,4 @@ class SkillScopeMiddleware(AgentMiddleware[AgentRunState,RequestContext]):
         # 2. 获取领域下的工具对象列表
         allow_tool= [tool for tool in request.tools if tool.name in allow_tool_name]
         # 3. 将领域下的工具列表给LLM看
-        return await handler(request.override(tools=allow_tool,model_settings={"parallel_took_calls": False}))# Agent调用LLM
+        return await handler(request.override(tools=allow_tool,model_settings={"parallel_tool_calls": False}))# Agent调用LLM
