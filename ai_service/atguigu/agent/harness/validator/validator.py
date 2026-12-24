@@ -12,6 +12,7 @@ from atguigu.agent.harness.tool.catalog import ToolCatalog, TOOL_CATALOG, ToolCa
 from atguigu.agent.harness.validator.action import validate_page
 from atguigu.agent.harness.validator.answer import validate_answer
 from atguigu.agent.harness.validator.errors import AgentValidatedError
+from atguigu.agent.harness.validator.jev import check_output
 from atguigu.agent.llm.output import AgentOutput, ReplyType
 from atguigu.app.models.models import AgentToolCall
 
@@ -114,6 +115,8 @@ class Validator:
             # ⑥： 有调用成功的业务工具，校验事实，进行读写校验
             # 读校验(使用LLM回复类型)
             validate_answer(agent_out.text, success_bs_tool_calls)
+            # 读校验(使用jev模型) 语义校验
+            await check_output(agent_out.text, success_bs_tool_calls)
             # 写校验(使用LLM回复的page_action)
             page_action: dict[str, Any] = validate_page(agent_out.page_action, success_bs_tool_calls)
             # ⑦：返回
@@ -132,3 +135,4 @@ class Validator:
 
         # 3.4 拒绝回复类型
         return build_result(ReplyType.DECLINE, text=agent_out.text)
+
