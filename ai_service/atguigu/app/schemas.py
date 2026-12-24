@@ -19,3 +19,4 @@ class AgentRunPayload(BaseModel):
 class CurrentUser(BaseModel):
     user_id: str
     role :Literal["admin","user"]
+    access_token: str
