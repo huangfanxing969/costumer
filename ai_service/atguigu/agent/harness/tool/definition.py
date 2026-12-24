@@ -13,6 +13,7 @@ from langgraph.types import Command
 from atguigu.agent.harness.rule.skill import SkillCode, SKILL_CATALOG
 from atguigu.agent.harness.run.context import RequestContext, AgentRunState
 from atguigu.agent.harness.tool.executor import tool_executor
+from atguigu.app.service.admin import search_kb
 from atguigu.common.utils import normalize_resource_id
 from atguigu.infrastructure.client import EcommerceClient
 
@@ -186,7 +187,13 @@ async def search_knowledge(
     用户询问退换货政策、退款时效、发货规则等平台通用政策时调用。
     返回匹配的平台规则与政策说明文本。
     """
-    return ""
+    arguments = {"query": query}
+    return await tool_executor.execute_tool(
+        runtime=runtime,
+        tool_name="search_knowledge",
+        tool_params=arguments,
+        operator=lambda: search_kb()
+                                            )
 
 
 @tool

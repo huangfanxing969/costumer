@@ -15,7 +15,7 @@ from atguigu.agent.harness.validator.validator import Validator
 logging.basicConfig(level=logging.INFO,)
 
 from langchain_core.callbacks import UsageMetadataCallbackHandler
-from langchain_core.messages import BaseMessage, AIMessage
+from langchain_core.messages import BaseMessage, AIMessage, HumanMessage
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from atguigu.agent.harness.run.context import build_message_context, RequestContext
@@ -116,24 +116,35 @@ class AgentExecutor:
 
             #1.2请求上下文
             context = RequestContext(access_token=access_token,trace_id=agent_trace.id)
-
+            skill_code =None
             # 2. 核心推理逻辑(调用LLM/调用工具循环)
-            state_result:dict[str,Any] = self._agent.ainvoke(
-                {"messages":standard_messages},
-                context=context,
-                config={"callbacks":usage_cb}
-            )
-            # 3. 更新Agent使用模型的真实名字
-            _update_model_name(agent_trace,state_result['messages'])
+            for attempt in range(self._settings.agent_max_attempts):
+                # 2.1 真正的推理
+                state_result:dict[str,Any] = self._agent.ainvoke(
+                    {"messages":standard_messages,"skill_code":skill_code},
+                    context=context,
+                    config={"callbacks":usage_cb}
+                )
+                # 3. 更新Agent使用模型的真实名字
+                _update_model_name(agent_trace,state_result['messages'])
 
-            try:
-                await self._validator.validate(
-                    agent_out=state_result['standard_messages'],
-                    trace_id=agent_trace.id,
-                    skill_code =state_result.get('skill_code')
-                                               )
-            except AgentValidatedError as exc:
-                pass
+                try:
+                    validated_redult = await self._validator.validate(
+                        agent_out=state_result['standard_messages'],
+                        trace_id=agent_trace.id,
+                        skill_code =state_result.get('skill_code')
+                    )
+                    return validated_redult
+                except AgentValidatedError as exc:
+                    if attempt ==self._settings.agent_max_attempts-1:
+                        raise exc
+                    # a) 技能延续(不传，需要重新调用load_skill,多一次llm调用)
+                    skill_code = state_result.get('skill_code')
+                    # b) 消息延续(上一次状态中的消息以及错误原因对应消息)，让LLM纠错重试
+                    standard_messages=[
+                        state_result['standard_messages'],
+                        HumanMessage(content=f"上一次回复未通过校验：{exc}，请修正后重新回复。")
+                    ]
         finally:
             # 4. 计算token用量以及更新
             input_tokens, output_tokens = _summary_tokens(usage_cb)

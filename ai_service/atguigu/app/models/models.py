@@ -4,7 +4,7 @@
 @Desc    :
 """
 from datetime import datetime
-from typing import Any
+from typing import Any, Text
 
 from sqlalchemy import String, Integer, DateTime, ForeignKey, Boolean
 from sqlalchemy.dialects.postgresql import JSONB
@@ -47,4 +47,14 @@ class AgentToolCall(Base):
     result: Mapped[dict[str, Any] | None] = mapped_column(JSONB, nullable=True)  # 工具结果
     success: Mapped[bool | None] = mapped_column(Boolean, nullable=True)         # 工具成功 or 失败
     latency_ms: Mapped[int | None] = mapped_column(Integer, nullable=True)       # 调用工具的耗时
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utcnow)
+
+class KnowledgeChunk(Base):
+    """存储上传的 PDF 知识文档内容"""
+
+    __tablename__ = "knowledge_chunks"
+
+    id: Mapped[str] = mapped_column(String(80), primary_key=True, default=lambda: get_uid("kb"))
+    file_name: Mapped[str] = mapped_column(String(200), index=True)
+    content: Mapped[str] = mapped_column(Text)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=get_utcnow)
