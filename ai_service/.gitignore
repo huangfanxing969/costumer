@@ -1,28 +1,44 @@
-AI_DATABASE_URL=postgresql+psycopg://customer_service:customer_service@localhost:5432/ai_customer_service
-API_HOST=0.0.0.0
-API_PORT=8002
-INTERNAL_SERVICE_TOKEN=customer-internal-token
-ECOMMERCE_BASE_URL=http://localhost:8001/api/v1
-ECOMMERCE_TIMEOUT_SECONDS=30
-JWT_SECRET=ecommerce-secret
-JWT_ALGORITHM=HS256
 
+# Python 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
 
+# Python 虚拟环境
+.venv/
+venv/
+env/
+ENV/
 
+# 环境变量及密钥
+.env
+.env.*
+!.env.example
 
-LLM_BASE_URL=https://api.deepseek.com
-LLM_API_KEY=
-LLM_MODEL=deepseek-flash
-LLM_TIMEOUT_SECONDS=15
-LLM_MAX_RETRIES=0
-AGENT_MAX_ATTEMPTS=2
+# PyCharm
+.idea/
 
-LLM_FALLBACK_MODEL=qwen3.8-max-0902
-LLM_FALLBACK_MAX_RETRIES=1
-LLM_FALLBACK_API_KEY=
-LLM_FALLBACK_BASE_URL=https://llm-zk5vlasmrhfv20fy.cn-beijing.maas.aliyuncs.com/compatible-mode/v1
+# VS Code
+.vscode/
 
+# Jupyter
+.ipynb_checkpoints/
 
-TYPESAFE_BASE_URL=
-TYPESAFE_API_KEY=
-TYPESAFE_MODEL=jev-latest
+# 日志
+*.log
+logs/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+
+# 构建产物
+build/
+dist/
+*.egg-info/
+
+# 临时文件
+*.tmp
+*.bak
