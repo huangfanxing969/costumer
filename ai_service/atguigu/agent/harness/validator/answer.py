@@ -60,7 +60,7 @@ def validate_answer(text, success_bs_tool_calls):
     # 2.1 提取编号(订单编号ORDER_001、商品编号PRODUCT_001、售后单AS_001)
     for raw_resource_id in set(re.findall(RESOURCE_ID_RE,text)):
         normalized_id = normalize_resource_id(raw_resource_id)
-        if normalized_id not in evidence_number:
+        if normalized_id not in evidence_str:
             unsupported_facts.append(normalized_id)
     # 2.2 提取数值
     for raw_number in set(re.findall(NUMBER_RE, text)):

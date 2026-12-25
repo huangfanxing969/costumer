@@ -107,7 +107,7 @@ class Validator:
             if agent_traces and not bs_tool_calls:
                 return build_result(ReplyType.ANSWER,agent_out.text)
             # ④：获取所有调用成功的业务工具(success有False,业务没有数据，留下来)
-            success_bs_tool_calls = [bs_tool_call for bs_tool_call in agent_traces if
+            success_bs_tool_calls = [bs_tool_call for bs_tool_call in bs_tool_calls if
                                      bs_tool_call.result['code']!="TOOL_CALL_FAILED"]
             # ⑤：业务工具调用失败，自己手动触发拒绝
             if bs_tool_calls and not success_bs_tool_calls:

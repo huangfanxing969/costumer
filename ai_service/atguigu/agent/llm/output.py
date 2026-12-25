@@ -36,7 +36,7 @@ class AgentOutput(BaseModel):
         default=None,
         description="仅当 reply_type 为 REQUEST_HANDOFF 时必须提供，简要概括用户诉求供人工客服接手；其他类型必须为 null",
     )
-    page_action:PageAction = Field(
+    page_action:PageAction |None = Field(
         default=None,
         description=(
             "仅在 reply_type 为 ANSWER、用户明确办理可用页面动作且订单状态满足条件时提供；"

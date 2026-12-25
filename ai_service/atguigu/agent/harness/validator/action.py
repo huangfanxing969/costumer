@@ -40,6 +40,9 @@ def validate_page(page_action:PageAction, success_bs_tool_calls:list[AgentToolCa
     # 2.4 校验行动码对应的订单状态是否是允许的
     _validate_action_order_status(normalized_resource_id, action_code, order_info['status'])
 
+    # 2.5 构建按钮信息
+    return action_definition.build_page(normalized_resource_id)
+
 
 def _validate_action_order_status(resource_id:str, action_code:ActionCode, order_status:str):
     """
@@ -75,6 +78,6 @@ def _validate_get_order(normalized_resource_id, success_bs_tool_calls):
             return bs_tool_call.result['data']
 
     raise AgentValidatedError(
-        f"页面动作引用的订单未经 get_order 工具确认：{normalize_resource_id}"
+        f"页面动作引用的订单未经 get_order 工具确认：{normalized_resource_id}"
     )
 
