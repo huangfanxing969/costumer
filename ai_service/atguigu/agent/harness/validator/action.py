@@ -12,7 +12,7 @@ from atguigu.app.models.models import AgentToolCall
 from atguigu.common.utils import normalize_resource_id
 
 
-def validate_page(page_action:PageAction, success_bs_tool_calls:list[AgentToolCall])->dict[str,Any]:
+def validate_page(page_action:PageAction | None, success_bs_tool_calls:list[AgentToolCall])->dict[str,Any] | None :
     """
        职责：校验写操作（ 判断用户任务是读还是写）
        :param page_action:
@@ -62,7 +62,7 @@ def _validate_action_order_status(resource_id:str, action_code:ActionCode, order
 
     if order_status not in action_to_order_status[action_code]:
         raise AgentValidatedError(
-            f"订单 {normalize_resource_id} 当前状态为 {order_status}，不支持生成 {action_code} 页面跳转动作"
+            f"订单 {resource_id} 当前状态为 {order_status}，不支持生成 {action_code} 页面跳转动作"
         )
 
 

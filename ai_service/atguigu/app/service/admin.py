@@ -79,13 +79,13 @@ class AdminService:
                职责： 查询最近允许的Agent轨迹
                :return:
                """
-        stmt = select(AgentTrace).order_by(AgentTrace.created_at)
+        stmt = select(AgentTrace).order_by(AgentTrace.created_at.desc()).limit(20)
         agent_traces =list(( await self._session.scalars(stmt)).all())
 
         return [ {
                 "id": trace.id,
                 "conversation_id": trace.conversation_id,
-                "state": (trace.result or {}).get('reply') or trace.status,# 先以回复类型为准，在以status为准
+                "state": (trace.result or {}).get('reply_type') or trace.status,# 先以回复类型为准，在以status为准
                 "model_name": trace.model_name,
                 "latency_ms": trace.latency_ms,
                 "input_tokens": trace.input_tokens,

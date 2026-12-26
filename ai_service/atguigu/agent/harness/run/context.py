@@ -106,7 +106,7 @@ def build_message_context(payload:AgentRunPayload,skill_code:SkillCode |None)->l
        :return:
        """
     final_messages: list[BaseMessage] = []
-    # 1.  获取领域码对应的指导
+    # 1).  获取领域码对应的指导
     if skill_code is not None:
         skill_definition = SKILL_CATALOG.get_skill_definition(skill_code)
         skill_guidance ="\n".join( [f"{index}.{guidance}"for index ,guidance in enumerate(skill_definition.guidance,start=1)]

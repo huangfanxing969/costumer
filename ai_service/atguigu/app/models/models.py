@@ -18,7 +18,7 @@ class Base(DeclarativeBase):
     pass
 
 class AgentTrace(Base):
-    """记录 AI 对一次轮次的执行轨迹和最终结果"""
+    """记录 AI 对一次轮次的执行轨迹和最终结果""" 
 
     __tablename__ = "agent_traces"
 
