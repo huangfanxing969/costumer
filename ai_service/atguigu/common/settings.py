@@ -41,7 +41,10 @@ class Settings(BaseSettings):
         description="备用大模型接口基础地址（OpenAI 兼容模式）",
     )
     history_message_limit: int = Field(30, description="注入上下文的最大历史消息条数")
-    history_character_budget: int = Field(12000, description="注入上下文的最大历史字符预算")
+    history_token_budget: int = Field(
+        6000,
+        description="注入上下文的最大历史 Token 近似预算"
+    )
     prompt_version: str = Field("customer-support-v1", description="当前系统提示词版本号")
 
     typesafe_api_key: str = Field("", description="TypeSafe Jev 模型 API Key")

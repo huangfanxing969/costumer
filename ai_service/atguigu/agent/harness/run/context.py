@@ -1,8 +1,4 @@
-"""
-@Author  :86729
-@Time    :2026/12/19
-@Desc    :上下文模块
-"""
+
 import json
 from dataclasses import dataclass
 from typing import Any, NotRequired
@@ -14,118 +10,210 @@ from atguigu.agent.harness.rule.skill import SkillCode, SKILL_CATALOG
 from atguigu.app.schemas import AgentRunPayload
 from atguigu.common.settings import get_settings
 
+context_code = r"""
+上下文构建与历史消息裁剪。
+裁剪原则：
+1. 以 USER 消息作为一轮对话的起点，整轮保留，不拆开 USER/AI 消息。
+2. 从最近轮次向前选择，只保留连续的最近历史。
+3. 使用 Token 近似预算，而不是字符预算。
+4. 单轮历史超过剩余预算时停止向前选择，不截断该轮，避免破坏语义。
+5. 当前轮消息始终单独加入，不参与历史预算。
+"""
+
+
 
 @dataclass(slots=True, frozen=True)
 class RequestContext:
     access_token: str
     trace_id: str
 
+
 class AgentRunState(AgentState):
-    skill_code:NotRequired[str]
+    skill_code: NotRequired[str]
 
-def _format_message(message:dict[str, Any]) -> str:
+
+def _format_message(message: dict[str, Any]) -> str:
+    """将一条业务消息的 content 转成可供 LLM 阅读的文本。"""
+    message_type = message.get("type", "text")
+    content = message.get("content") or {}
+
+    if message_type == "text":
+        text = content.get("text", "")
+        return str(text) if text is not None else ""
+
+    return "该消息内容是一个对象：\n" + json.dumps(
+        content, ensure_ascii=False, default=str
+    )
+
+
+def _estimate_tokens(text: str) -> int:
     """
-        职责：获取每一条消息的内容
-        :param history_message:
-        :return:
-        """
-    #1获取消息内容类型
-    message_type = message['type']
+    对中英文混合文本做轻量 Token 估算。
 
-    #2判断类型
-    if message_type == 'text':
-        return message['content'].get('text')
-
-    return "该消息内容是一个对象：\n"+ json.dumps(message['content'],ensure_ascii=False)
-
-
-
-def _build_history_messages(history_messages:list[dict[str, Any]]) -> list[dict[str, Any]]:
+    这是预算估算，不等同于具体模型 tokenizer 的精确计数。
+    中文/日文等 CJK 字符按约 1 token 计；其余字符按约 4 字符/token 计，
+    并为 JSON 标点、格式开销增加少量余量。
     """
-       职责：裁剪历史消息
-       三级策略裁剪：
-       一级：根据条数
-       二级：消息内容字符数
-       三级：根据消息角色(历史消息的开始第一条一定要是用户角色消息)
-       :param history_messages:
-       :return:
-       """
-    settings =get_settings()
-    # 1. 根据条数裁剪,留最近的30条
-    condidate_history = history_messages[-settings.history_message_limit:]
-    # 2. 根据消息内容的长度裁剪，(最大允许消息内容的长度【字符数】12000)
-    total_usage = 0
-    messages :list[dict[str, Any]] = []
-    for history_message in reversed(condidate_history):
-        #a 计算每一条消的内容长度
-        message_content = _format_message(history_message)
-        message_content_len = len(message_content)
+    if not text:
+        return 0
 
-        #b 超过容量阈值
-        if message_content_len +total_usage > settings.history_character_budget:
+    cjk_count = 0
+    other_count = 0
+    for char in text:
+        code = ord(char)
+        if (
+            0x4E00 <= code <= 0x9FFF
+            or 0x3400 <= code <= 0x4DBF
+            or 0x3040 <= code <= 0x30FF
+            or 0xAC00 <= code <= 0xD7AF
+        ):
+            cjk_count += 1
+        else:
+            other_count += 1
+
+    estimated = cjk_count + (other_count + 3) // 4
+    # 预留少量 token 给消息边界、角色标记及序列化误差。
+    return estimated + max(1, estimated // 20)
+
+
+def _split_history_turns(
+    history_messages: list[dict[str, Any]],
+) -> list[list[dict[str, Any]]]:
+    """
+    按 USER 消息切分对话轮次。
+
+    一轮从 USER 开始，到下一条 USER 之前结束。
+    如果历史开头存在没有对应 USER 的孤立 AI 消息，则丢弃该段，
+    避免把不完整的旧轮次注入上下文。
+    """
+    turns: list[list[dict[str, Any]]] = []
+    current_turn: list[dict[str, Any]] = []
+
+    for message in history_messages:
+        role = str(message.get("role", "")).upper()
+
+        if role == "USER":
+            if current_turn:
+                turns.append(current_turn)
+            current_turn = [message]
+        elif current_turn:
+            # 当前项目历史消息主要是 USER/AI。
+            # 非 USER 消息仍归入当前轮，避免误拆工具或其他消息类型。
+            current_turn.append(message)
+
+    if current_turn:
+        turns.append(current_turn)
+
+    return turns
+
+
+def _turn_token_count(turn: list[dict[str, Any]]) -> int:
+    """估算一整个对话轮次的 Token 消耗。"""
+    return sum(_estimate_tokens(_format_message(message)) for message in turn)
+
+
+def _build_history_messages(
+    history_messages: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """
+    按完整轮次和 Token 预算裁剪历史消息。
+
+    history_message_limit 仍作为消息数量的上限保护；
+    history_token_budget 是历史消息的主要预算约束。
+    """
+    if not history_messages:
+        return []
+
+    settings = get_settings()
+    message_limit = max(1, settings.history_message_limit)
+    token_budget = max(1, settings.history_token_budget)
+
+    turns = _split_history_turns(history_messages)
+
+    selected_turns_reversed: list[list[dict[str, Any]]] = []
+    used_tokens = 0
+    used_messages = 0
+
+    # 从最近一轮向前选择，保证最终留下的是连续的最近历史。
+    for turn in reversed(turns):
+        turn_tokens = _turn_token_count(turn)
+        turn_messages = len(turn)
+
+        # 不拆轮次：最新历史轮次若本身过大，也不把它切成半轮。
+        if used_tokens + turn_tokens > token_budget:
             break
 
-        # c) 没有超过容量阈值
-        messages.append(history_message)
-        total_usage += message_content_len
+        if used_messages + turn_messages > message_limit:
+            break
 
-    messages.reverse()
+        selected_turns_reversed.append(turn)
+        used_tokens += turn_tokens
+        used_messages += turn_messages
 
-    #3 根据消息角色裁剪(生成器对象)
-    user_message_index = next((index for index,message in enumerate(messages) if message['role'] == "USER"),None)
+    selected_messages: list[dict[str, Any]] = []
+    for turn in reversed(selected_turns_reversed):
+        selected_messages.extend(turn)
 
-        #4 返回
-    return messages[user_message_index:] if user_message_index is not None else messages
+    return selected_messages
 
 
-def _build_turn_messages(current_messages:list[dict[str,Any]])->str:
-    """
-        职责：构建当前轮次的消息内容
-        当前轮次消息可能是1条 or 多条
-        xxxx
-        yyyy
-
-        "1. xxxx
-         2. yyyy
-        "
-        :param current_messages:
-        :return:
-        """
+def _build_turn_messages(current_messages: list[dict[str, Any]]) -> str:
+    """把当前轮次的多条消息合并成一个完整的用户输入。"""
     messages_contents = [_format_message(message) for message in current_messages]
 
     if len(messages_contents) == 1:
         return messages_contents[0]
-    item = "\n".join(f"{index}.{content}" for index,content in enumerate(messages_contents))
 
-    return "当前轮次包含多条消息，请你作为一个整体理解：\n"+ item
+    item = "\n".join(
+        f"{index}. {content}"
+        for index, content in enumerate(messages_contents, start=1)
+    )
+    return "当前轮次包含多条消息，请你作为一个整体理解：\n" + item
 
-def build_message_context(payload:AgentRunPayload,skill_code:SkillCode |None)->list[BaseMessage]:
+
+def build_message_context(
+    payload: AgentRunPayload,
+    skill_code: SkillCode | None,
+) -> list[BaseMessage]:
     """
-       职责: 根据用户的载荷消息内容，标准为LangChain的消息对象列表
-       :param payload:
-       :return:
-       """
+    根据请求载荷构建 LangChain 消息列表。
+
+    历史消息受 history_token_budget 约束；
+    当前轮消息不参与历史预算，始终保留。
+    """
     final_messages: list[BaseMessage] = []
-    # 1).  获取领域码对应的指导
+
+    # 1. 注入当前领域技能指导。
     if skill_code is not None:
         skill_definition = SKILL_CATALOG.get_skill_definition(skill_code)
-        skill_guidance ="\n".join( [f"{index}.{guidance}"for index ,guidance in enumerate(skill_definition.guidance,start=1)]
-                                   )
-        final_messages.append(
-            SystemMessage(content=f"已加载技能 {skill_code}，请遵循以下指引：\n{skill_guidance}")
+        skill_guidance = "\n".join(
+            f"{index}. {guidance}"
+            for index, guidance in enumerate(skill_definition.guidance, start=1)
         )
-    #1 ,当前轮次对应的历史消息
-    history_messages:list[dict[str, Any]] = _build_history_messages(payload.history_messages)
+        final_messages.append(
+            SystemMessage(
+                content=f"已加载技能 {skill_code}，请遵循以下指引：\n{skill_guidance}"
+            )
+        )
 
-    final_messages.extend( [
-        HumanMessage(content = _format_message(history_message))
-        if history_message['role'] =="USER"
-        else
-        AIMessage(content = _format_message(history_message))
-        for history_message in history_messages
-    ])
-    #2 当前轮次的消息
-    message_content=_build_turn_messages(payload.current_messages)
-    final_messages.append(HumanMessage(content =message_content))
+    # 2. 注入裁剪后的历史消息。
+    history_messages = _build_history_messages(payload.history_messages)
+
+    for history_message in history_messages:
+        content = _format_message(history_message)
+        role = str(history_message.get("role", "")).upper()
+
+        if role == "USER":
+            final_messages.append(HumanMessage(content=content))
+        else:
+            final_messages.append(AIMessage(content=content))
+
+    # 3. 当前轮次始终保留，不因历史预算不足而丢弃。
+    current_message_content = _build_turn_messages(payload.current_messages)
+    final_messages.append(HumanMessage(content=current_message_content))
 
     return final_messages
+
+
+
+
