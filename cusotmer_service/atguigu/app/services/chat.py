@@ -257,10 +257,18 @@ class ChatService:
             Message.conversation_id == conversation_id,
             Message.id < current_turn_messages[0].id,
 
-        ).order_by(Message.id.desc()).limit(30)
+        ).order_by(Message.id.desc()).limit(100)
+
+        if not current_turn_messages:
+            return {
+                "conversation_id": conversation_id,
+                "current_messages": [],
+                "history_messages": [],
+            }
 
 
         history_messages = reversed((await self._session.scalars(history_message_stmt)).all())
+
 
         return {
             "conversation_id": conversation_id,

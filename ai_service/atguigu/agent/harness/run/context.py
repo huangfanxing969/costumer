@@ -10,15 +10,6 @@ from atguigu.agent.harness.rule.skill import SkillCode, SKILL_CATALOG
 from atguigu.app.schemas import AgentRunPayload
 from atguigu.common.settings import get_settings
 
-context_code = r"""
-上下文构建与历史消息裁剪。
-裁剪原则：
-1. 以 USER 消息作为一轮对话的起点，整轮保留，不拆开 USER/AI 消息。
-2. 从最近轮次向前选择，只保留连续的最近历史。
-3. 使用 Token 近似预算，而不是字符预算。
-4. 单轮历史超过剩余预算时停止向前选择，不截断该轮，避免破坏语义。
-5. 当前轮消息始终单独加入，不参与历史预算。
-"""
 
 
 
@@ -116,8 +107,13 @@ def _build_history_messages(
     history_messages: list[dict[str, Any]],
 ) -> list[dict[str, Any]]:
     """
-    按完整轮次和 Token 预算裁剪历史消息。
-
+    上下文构建与历史消息裁剪。
+    裁剪原则：
+    1. 以 USER 消息作为一轮对话的起点，整轮保留，不拆开 USER/AI 消息。
+    2. 从最近轮次向前选择，只保留连续的最近历史。
+    3. 使用 Token 近似预算，而不是字符预算。
+    4. 单轮历史超过剩余预算时停止向前选择，不截断该轮，避免破坏语义。
+    5. 当前轮消息始终单独加入，不参与历史预算。
     history_message_limit 仍作为消息数量的上限保护；
     history_token_budget 是历史消息的主要预算约束。
     """
